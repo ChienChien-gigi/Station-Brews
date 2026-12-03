@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>北車手搖飲地圖 &amp; 收藏冊</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<!-- 自行部署時可加上 Remix Icon：https://cdn.jsdelivr.net/npm/remixicon@4.5.0/fonts/remixicon.css（本頁以內嵌 SVG 線條圖示呈現，風格一致） -->
+<style>
+:root{--p:#EBE5D8;--b:#2364AA;--o:#E86F2C;--b15:rgba(35,100,170,.15);--b30:rgba(35,100,170,.3);color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit;-webkit-tap-highlight-color:transparent}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html,body{margin:0;overflow-x:hidden}
+body{background-color:var(--p);background-image:radial-gradient(rgba(35,100,170,.08) 1px,transparent 1px);background-size:5px 5px;color:var(--b);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+body.lock{overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+.ic{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ic.f{fill:currentColor}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--p);border-bottom:2px solid var(--b);padding:10px 16px 8px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--p);z-index:30}
+.wrap{max-width:1100px;margin:0 auto}
+h1{margin:0 0 8px;font-size:20px;font-weight:900;letter-spacing:.06em;display:flex;align-items:center;gap:8px}
+h1 small{font-size:12px;font-weight:500;border:1.5px solid var(--b);border-radius:99px;padding:1px 8px}
+.row{display:flex;gap:8px;align-items:center}
+.sbox{flex:1;min-width:0;display:flex;align-items:center;gap:8px;height:44px;border:2px solid var(--b);border-radius:14px;padding:0 12px;background:var(--p)}
+.sbox input{flex:1;min-width:0;border:0;background:transparent;outline:0;font-size:16px;height:100%}
+.sbox input::placeholder{color:var(--b30)}
+.sel{position:relative;flex:none;width:46%;max-width:210px}
+.sel select{width:100%;height:44px;border:2px solid var(--b);border-radius:14px;background:var(--p);font-size:16px;padding:0 8px;appearance:none;-webkit-appearance:none;outline:0}
+.chips-wrap{overflow:hidden;max-height:130px;transition:max-height .25s,opacity .25s,margin .25s;margin-top:8px}
+header.compact .chips-wrap{max-height:0;opacity:0;margin-top:0}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 6px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;min-height:44px;min-width:44px;padding:0 16px;border:2px solid var(--b);border-radius:99px;background:var(--p);font-weight:500;font-size:15px;white-space:nowrap}
+.chip.on{background:var(--b);color:var(--p)}
+.chip.fav.on{background:var(--o);border-color:var(--o)}
+main{max-width:1100px;margin:0 auto;padding:14px 16px}
+.cnt{font-size:13px;margin:0 0 10px;opacity:.8}
+.grid{display:grid;grid-template-columns:1fr;gap:16px}
+.card{position:relative;background:var(--p);border:2px solid var(--b);border-radius:16px;box-shadow:3px 3px 0 var(--b);padding:14px 14px 12px;cursor:pointer;min-width:0}
+.card:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--b)}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.loc{display:inline-block;font-size:12px;border:1.5px dashed var(--b);border-radius:99px;padding:2px 10px}
+.rate{display:inline-flex;align-items:center;gap:3px;font-weight:700;margin-left:8px;font-size:14px}
+.rate .ic{width:16px;height:16px;color:var(--o)}
+.heart{width:44px;height:44px;border:2px solid var(--b);border-radius:50%;background:var(--p);display:grid;place-items:center;margin:-4px -4px 0 0;flex:none}
+.heart.on{color:var(--o);border-color:var(--o)}
+.card h2{margin:8px 0 6px;font-size:21px;font-weight:900;letter-spacing:.04em;overflow-wrap:anywhere}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.tag{font-size:12px;background:var(--b);color:var(--p);border-radius:6px;padding:2px 8px}
+.desc{margin:0 0 10px;font-size:14px;line-height:1.55}
+.pr{display:flex;justify-content:space-between;align-items:center;border-top:1.5px dashed var(--b);padding-top:8px;font-weight:700}
+.pr span:last-child{color:var(--o);font-size:13px;display:flex;align-items:center;gap:2px}
+.empty{text-align:center;padding:48px 0;border:2px dashed var(--b);border-radius:16px}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:25;background:var(--p);border-top:2px solid var(--b);padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));display:flex;gap:10px;align-items:center;justify-content:center}
+.seg{display:flex;border:2px solid var(--b);border-radius:99px;overflow:hidden;flex:1;max-width:220px}
+.seg button{flex:1;min-height:44px;border:0;background:var(--p);font-weight:700;font-size:14px;padding:0 6px}
+.seg button.on{background:var(--b);color:var(--p)}
+.rand{flex:1.4;max-width:240px;min-height:48px;border:2px solid var(--o);background:var(--o);color:var(--p);border-radius:99px;font-weight:900;font-size:16px;display:flex;align-items:center;justify-content:center;gap:6px;box-shadow:3px 3px 0 var(--b)}
+.rand:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--b)}
+#ov{position:fixed;inset:0;z-index:40;background:rgba(35,100,170,.45);display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .25s}
+#ov.open{opacity:1;pointer-events:auto}
+.sheet{width:100%;height:88vh;height:88dvh;background:var(--p);border:2px solid var(--b);border-bottom:0;border-radius:22px 22px 0 0;overflow-y:auto;overscroll-behavior:contain;transform:translateY(100%);transition:transform .3s cubic-bezier(.2,.8,.2,1);padding:0 16px calc(24px + env(safe-area-inset-bottom,0px));position:relative}
+#ov.open .sheet{transform:none}
+.grab{position:sticky;top:0;background:var(--p);padding:10px 0 6px;z-index:2;text-align:center}
+.grab::before{content:"";display:block;width:48px;height:5px;border-radius:9px;background:var(--b);margin:0 auto}
+.x{position:absolute;right:0;top:6px;width:48px;height:48px;border:2px solid var(--b);border-radius:50%;background:var(--p);display:grid;place-items:center}
+.sh{padding-right:56px}
+.sh h2{margin:0 0 4px;font-size:24px;font-weight:900;letter-spacing:.04em;overflow-wrap:anywhere}
+.acts{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:14px 0}
+.acts a{grid-column:span 2;min-height:48px;border:2px solid var(--b);border-radius:12px;display:flex;align-items:center;justify-content:center;gap:5px;text-decoration:none;font-weight:700;font-size:14px;white-space:nowrap;background:var(--p);color:var(--b)}
+.acts a:nth-child(-n+2){grid-column:span 3}
+.acts a.main{background:var(--o);border-color:var(--o);color:var(--p)}
+.acts a.off{opacity:.45;pointer-events:none;border-style:dashed}
+.acts a:active{background:var(--b);color:var(--p)}
+.mt{display:flex;align-items:center;gap:10px;margin:18px 0 6px;font-weight:900;letter-spacing:.2em}
+.mt::before,.mt::after{content:"";flex:1;border-top:2px solid var(--b)}
+.menu{list-style:none;margin:0;padding:0}
+.menu li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:11px 0;border-bottom:1px solid var(--b);break-inside:avoid}
+.menu b{font-weight:500;font-size:16px;overflow-wrap:anywhere}
+.menu em{font-style:normal;font-size:11px;color:var(--o);border:1.5px solid var(--o);border-radius:99px;padding:0 7px;margin-left:6px;white-space:nowrap}
+.menu span{font-weight:900;white-space:nowrap}
+.note{width:100%;min-height:92px;border:2px solid var(--b);border-radius:12px;background:var(--p);padding:10px;font-size:16px;resize:vertical;outline:0}
+.hint{font-size:12px;opacity:.75;margin:6px 0 0}
+.br{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;margin:4px 0 6px;border:2px dashed var(--b);border-radius:12px;color:var(--b);font-weight:700;text-decoration:none;max-width:100%;overflow-wrap:anywhere}
+.br:active{background:var(--b);color:var(--p)}
+.mapbox{margin-bottom:18px;max-width:600px;margin-left:auto;margin-right:auto}
+.mh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.mh span{font-size:12px;opacity:.8}
+.mapv{position:relative;width:100%;aspect-ratio:4/3;border:2px solid var(--b);border-radius:16px;box-shadow:3px 3px 0 var(--b);overflow:hidden;touch-action:none;background:var(--p)}
+.mapv svg{width:100%;height:100%;display:block;user-select:none;-webkit-user-select:none}
+.mc{position:absolute;right:8px;bottom:8px;display:flex;flex-direction:column;gap:6px}
+.mc button{width:44px;height:44px;border:2px solid var(--b);border-radius:12px;background:var(--p);font-weight:900;font-size:20px;padding:0}
+.mc button:active{background:var(--b);color:var(--p)}
+@media(min-width:768px){
+ .grid{grid-template-columns:repeat(2,1fr)}
+ .bar{display:none}
+ body{padding-bottom:40px}
+ #ov{align-items:center}
+ .sheet{width:min(880px,92vw);height:auto;max-height:86vh;border:2px solid var(--b);border-radius:20px;box-shadow:6px 6px 0 var(--b);transform:translateY(24px) scale(.97)}
+ .acts{grid-template-columns:repeat(5,1fr)}
+ .acts a,.acts a:nth-child(-n+2){grid-column:auto}
+ .menu{columns:2;column-gap:32px}
+ .grab::before{display:none}
+ .grab{padding:0;height:4px}
+}
+@media(min-width:1024px){.grid{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<header id="hd"><div class="wrap">
+ <h1>北車手搖飲地圖 <small>收藏冊</small></h1>
+ <div class="row">
+  <label class="sbox"><svg class="ic"><use href="#i-search"/></svg><input id="q" type="search" placeholder="搜尋店名、品項、特色" autocomplete="off"></label>
+  <div class="sel"><select id="sort" aria-label="排序">
+   <option value="def">預設推薦</option><option value="loc">依地點分區排序</option>
+   <option value="pa">價格：由低到高（平價優先）</option><option value="pd">價格：由高到低</option>
+   <option value="rd">評分：由高到低（口碑推薦）</option></select></div>
+ </div>
+ <div class="chips-wrap"><div class="chips" id="areas"></div><div class="chips" id="styles"></div></div>
+</div></header>
+<main><section class="mapbox"><div class="mh"><b>北車手搖飲地圖</b><span>雙指縮放・拖曳・點圓點看店家</span></div>
+<div class="mapv" id="mapv"><svg viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg"><g id="mg"><rect width="400" height="300" style="fill:var(--p)"/>
+<g style="stroke:var(--b);stroke-opacity:.28;stroke-width:7;stroke-linecap:round;fill:none"><path d="M0 35H400M0 105H400M0 142H400M0 255H400M110 0V300M262 0V300M330 0V300"/></g>
+<rect x="172" y="140" width="56" height="30" rx="4" style="fill:var(--b);fill-opacity:.15;stroke:var(--b);stroke-width:1.5"/>
+<g style="fill:var(--b);font-size:8px;font-weight:700" text-anchor="middle"><text x="200" y="182">台北車站</text><text x="50" y="102">市民大道</text><text x="50" y="139">忠孝西路</text><text x="50" y="32">長安西路</text><text x="96" y="290" transform="rotate(-90 96 290)">重慶南路</text>
+<text x="290" y="212" style="font-size:9px">精選品牌（概略）</text><text x="165" y="258" style="font-size:9px">南陽／信陽／開封街</text><text x="55" y="170" style="font-size:9px">北車／誠品／K區</text><text x="235" y="90" style="font-size:9px">京站／長安西路</text></g></g></svg>
+<div class="mc"><button id="mzi" aria-label="放大">+</button><button id="mzo" aria-label="縮小">−</button><button id="mzr" aria-label="重置" style="font-size:13px">重置</button></div></div>
+<p class="hint">示意圖：圓點位置為各區域概略，實際位置請進店家頁按「Google 地圖」。藍點為店家，橘點為收藏。</p></section><p class="cnt" id="cnt"></p><div class="grid" id="list"></div></main>
+<nav class="bar"><div class="seg"><button id="bAll" class="on">全部</button><button id="bFav">我的收藏</button></div>
+<button class="rand" id="rand"><svg class="ic"><use href="#i-dice"/></svg>今天喝什麼？</button></nav>
+<div id="ov"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.5a4.3 4.3 0 0 1 7.5 2.3C19.500 15.400 12 20 12 20z"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.300 1 6.100L12 17l-5.400 2.900 1-6.100L3.200 9.500l6.100-.9z"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6-5.500-6-11a6 6 0 0 1 12 0c0 5.500-6 11-6 11z"/><circle cx="12" cy="10" r="2.200"/></symbol>
+<symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.500 1.500a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></symbol>
+<symbol id="i-ig" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.500 6.500h.01"/></symbol>
+<symbol id="i-th" viewBox="0 0 24 24"><path d="M17 9.500C16 6 8 5.500 7 12c-.8 6 8 8 9.500 2.500.8-3-3-4-5-2.500-1.500 1.200-.5 3 1.200 3 2 0 2.800-2 2.300-6"/></symbol>
+<symbol id="i-web" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-dice" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.500 8.500h.01M12 12h.01M15.500 15.500h.01"/></symbol>
+<symbol id="i-go" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+</defs></svg>
+
+<script>
+const LOC=['精選指定品牌','南陽／信陽／開封街','北車／誠品／K區','京站／長安西路'];
+const ST={t:'純茶首選',m:'鮮奶茶／厚乳',f:'水果特調',c:'奶蓋／咀嚼系'};
+const G='https://www.google.com/maps/search/?api=1&query=';
+// [店名,地區,風格,評分,最低價,最高價,地圖,菜單(*=推薦),簡述,官網]
+const D=[
+['果果香',0,'ft',4.4,35,75,'https://maps.app.goo.gl/hkafMsoSZ2EFuXqQA','*鮮榨水果茶:65|金萱青茶:35|百香雙響炮:70|檸檬愛玉:55','鮮果與茶香並重的水果特調專門店。'],
+['大台北紅茶',0,'tm',4.2,30,60,'https://maps.app.goo.gl/Ug4s7kTkDJjfufDb7','*古早味紅茶:30|紅茶拿鐵:50|珍珠奶茶:55|冬瓜檸檬:50','平價經典紅茶，口味回甘順口。'],
+['森發製茶廠',0,'tm',4.3,30,65,'https://maps.app.goo.gl/546FwKjSrb8CuxJb6','*森發紅茶:30|烏龍綠茶:30|鮮奶紅茶:55|四季春青茶:35','製茶廠直營，茶味清楚的純茶派。'],
+['北投紅茶',0,'tm',4.2,30,65,'https://maps.app.goo.gl/tnuGVuTidUFibfFV6','*北投紅茶:30|紅茶牛奶:55|蜂蜜紅茶:45|檸檬紅茶:50','經典紅茶系列，甜度冰塊自由調整。'],
+['萬波島嶼紅茶',0,'mc',4.3,40,80,'https://maps.app.goo.gl/1J1q7cZ4aUPn868c8','*大甲芋頭鮮奶:75|島嶼紅茶:40|台灣鮮奶紅茶:60|黑糖珍珠鮮奶:75','島嶼紅茶底搭配厚實鮮奶與芋頭。'],
+['可不可熟成茶行',0,'tm',4.4,30,70,'https://maps.app.goo.gl/rzyLYsaZXz5WgvvM8','*熟成紅茶:30|春芽冷露:35|熟成歐蕾:55|白玉歐蕾:60','熟成茶系列，紅茶香氣穩定厚實。'],
+['再睡五分鐘',0,'mc',4.1,40,80,'https://maps.app.goo.gl/p3UPA2ZNEERWohoW8','*黑糖珍珠鮮奶:70|再睡紅茶:40|芋泥鮮奶:75|奶蓋烏龍:60','主打鮮奶與黑糖系的飽足型飲品。'],
+['季緣',0,'ft',4.2,40,80,'https://maps.app.goo.gl/ZH4dkCYUbGXTCdxc9','*季節鮮果茶:70|桂花烏龍:40|柳橙綠茶:60|檸檬蜂蜜:55','隨季節換新的鮮果與花果茶系列。'],
+['麻古茶坊',0,'fc',4.3,45,85,'https://maps.app.goo.gl/1pgU921gs4KnPFRF8','*芝芝葡萄:80|生椰麻古:70|芋頭麻古:75|四季春青:45','芝士奶蓋與果茶人氣組合。'],
+['大茗本位製茶堂',0,'tm',4.3,40,85,'https://maps.app.goo.gl/SifiEcygEHRJC2Bi8','*大茗烏龍:40|茶拿鐵:65|白玉鮮奶茶:65|紅玉紅茶:45','本位製茶，茶香清雅層次分明。'],
+['得正',0,'tm',4.4,35,70,'https://maps.app.goo.gl/dY7QcqonvJDs4vDE6','*春烏龍:35|輕烏龍奶蓋:55|烏龍拿鐵:55|紅茶拿鐵:55','以輕烏龍與清爽茶感著稱。'],
+['50嵐',0,'tmc',4.1,30,65,'https://maps.app.goo.gl/inwARkA8ndR27nDS7','*四季春珍波椰:45|波霸奶茶:50|899:50|茉莉綠茶:30','國民級經典，品項齊全上手快。','https://www.50lan.com'],
+['清心福全 中正信陽店',1,'tf',4.0,30,65,'','*四季春:30|烏龍綠茶:30|冬瓜檸檬:50|蜂蜜綠:40','經典純茶與特調，平價穩定。'],
+['拾汣茶屋 台北南陽店',1,'tf',4.0,30,65,'','*招牌鮮果茶:60|紅茶:30|四季春:30|柚香綠茶:55','平價純茶與水果茶組合。'],
+['COMEBUY 台北南陽店',1,'tc',4.1,35,70,'','*現萃茶:35|海神:65|珍珠鮮奶茶:60|檸檬紅茶:50','現萃純茶與咀嚼系配料。','https://www.comebuy.com'],
+['晴喜摘 中正南陽店',1,'tm',4.1,35,75,'','*鮮奶茶:60|茉莉綠茶:35|紅茶:35|百香綠茶:55','純茶與鮮奶茶，口味清爽。'],
+['上宇林 中正開封店',1,'tm',4.2,40,75,'','*厚鮮奶茶:70|紅玉紅茶:40|金萱:40|鮮奶紅茶:60','厚實鮮奶茶是招牌。'],
+['UG 站前南陽店',1,'tm',4.1,45,85,'','*花香烏龍:45|奶茶:65|茉莉綠茶:45|烏龍拿鐵:70','花香型純茶與奶茶。'],
+['花火禾茶 台北製茶所',1,'tc',4.2,45,85,'','*精品烏龍:45|奶蓋紅茶:65|桂花烏龍:55|茉莉奶蓋:65','精品純茶搭配綿密奶蓋。'],
+["Who's Tea 鬍子茶 台北北車店",1,'cf',4.0,50,90,'','*招牌奶蓋茶:70|鬍子特調:80|蜜桃烏龍:70|柳橙綠:65','招牌奶蓋與特調系列。'],
+['先喝道 北車K區店',2,'tf',4.0,35,75,'','*英式紅茶:35|水果茶:65|伯爵奶茶:55|蜂蜜檸檬:55','英式純茶與水果茶，K區方便取飲。'],
+['迷客夏 臺北車站店',2,'mc',4.3,40,85,'','*大甲芋頭鮮奶:75|青檸香茶:45|珍珠紅茶拿鐵:60|波霸厚奶:65','牧場鮮奶茶與咀嚼系。','https://www.milkshoptea.com'],
+['天仁茗茶 台北車站1樓店',2,'tm',4.1,45,85,'','*茗茶烏龍:45|鮮奶茶:65|東方美人:60|紅茶拿鐵:60','老字號茗茶，穩重茶香。','https://www.tenren.com.tw'],
+['龜記茗品 北車站前店',2,'tf',4.1,45,85,'','*古早味紅茶:45|鮮果茶:70|紅龜粿鮮奶:70|柚香綠:60','古早味純茶與果茶。'],
+['樺達奶茶 誠品站前店',2,'m',4.4,55,75,'','*招牌鮮奶茶:70|紅茶鮮奶:65|無冰奶茶:60|鮮奶綠:60','無冰塊的紅茶鮮奶茶，奶香濃。'],
+['御私藏 台北車站誠品門市',2,'mcf',4.2,45,90,'','*鮮奶茶:70|奶蓋紅茶:65|特色調飲:80|水果茶:75','鮮奶茶、奶蓋與特色調飲。'],
+['丘森茶室 北車店',2,'ct',4.1,45,95,'','*重乳白玉璽:80|奶蓋烏龍:65|金萱青:45|紅茶:45','重乳奶蓋與純茶。'],
+['茶聚 台北長安店',3,'tm',4.1,35,75,'','*熟藏紅茶:35|鮮奶茶:60|烏龍:35|紅茶拿鐵:60','熟藏純茶與鮮奶茶。'],
+['五桐號 台北京站店',3,'c',4.2,40,80,'','*凍飲系列:70|奶霜紅茶:60|芝士奶蓋:65|桂花烏龍:50','咀嚼系凍飲與奶霜。'],
+['樂法 京站店',3,'tf',4.1,45,85,'','*鮮果茶:70|烏龍:45|橙香綠:65|百香果茶:65','鮮果茶與純茶。'],
+['COUNTEA 卡帝原生香茶 京站店',3,'tm',4.0,45,85,'','*原葉烏龍:45|歐蕾:65|茉莉綠茶:45|紅茶歐蕾:65','原葉純茶與歐蕾。'],
+['煉瓦良茶 台北京站店',3,'tm',4.1,45,90,'','*特色純茶:45|鮮奶茶:70|紅茶:45|焦糖奶茶:70','特色純茶與鮮奶茶。']
+].map((r,i)=>{
+ const q=encodeURIComponent(r[0]);
+ return {id:i+1,name:r[0],loc:r[1],styles:[...r[2]],rating:r[3],minPrice:r[4],priceRange:`$${r[4]}–$${r[5]}`,
+  mapUrl:r[6]||G+q,phone:'',
+  instagram:`https://www.google.com/search?q=${q}+instagram`,
+  threads:`https://www.google.com/search?q=${q}+threads`,
+  website:r[9]||`https://www.google.com/search?q=${q}+官網`,
+  menu:r[7].split('|').map(s=>{const rec=s[0]==='*';const [n,p]=s.replace('*','').split(':');return {n,p:+p,rec}}),
+  desc:r[8]};
+});
+D.splice(D.findIndex(d=>d.name==='麻古茶坊'),1);
+const PH={'果果香':'02-2375-1387','森發製茶廠':'02-2388-5399','萬波島嶼紅茶':'02-2382-5808','可不可熟成茶行':'02-2370-0600','再睡五分鐘':'02-2370-5200','季緣':'02-2311-1001','大茗本位製茶堂':'02-2383-0688','得正':'02-2311-0977','50嵐':'02-2375-5886','清心福全 中正信陽店':'02-2375-3889','拾汣茶屋 台北南陽店':'02-2370-3856','COMEBUY 台北南陽店':'02-2361-1255','晴喜摘 中正南陽店':'02-2361-2381','上宇林 中正開封店':'02-2361-8241','UG 站前南陽店':'02-2382-5340','花火禾茶 台北製茶所':'02-2331-9898',"Who's Tea 鬍子茶 台北北車店":'02-2314-9299','先喝道 北車K區店':'02-2381-6156','迷客夏 臺北車站店':'02-2388-8510','天仁茗茶 台北車站1樓店':'02-2375-2138','龜記茗品 北車站前店':'02-2388-5110','樺達奶茶 誠品站前店':'0973-851-960','御私藏 台北車站誠品門市':'0900-516-756','丘森茶室 北車店':'02-2388-1074','茶聚 台北長安店':'02-2558-2729','五桐號 台北京站店':'02-2232-3350','樂法 京站店':'02-2314-2445','COUNTEA 卡帝原生香茶 京站店':'0966-228-658','煉瓦良茶 台北京站店':'02-2559-5301'};
+// 菜單：#分類~名稱後綴｜品名:價格（M/L 以 / 分隔）｜*為推薦
+const MN={
+'果果香':'#果汁類~汁|西瓜:60|西瓜(不冰):70|芒樂:60|鳳梨:60|檸檬:60|哈密瓜:65|蕃茄:65|鳳梨西瓜:65|鳳梨哈密瓜:65|金桔檸檬:65|芒樂鳳梨:65|鳳梨檸檬:65|芒樂檸檬:65|百香果:70|火龍果:70|鳳梨蕃茄:70|鳳梨蘋果:70|蕃茄蘋果:70|芒樂蘋果:70|西瓜蕃茄:70|奇異果:70|葡萄:75|火龍果鳳梨:75|百香果鳳梨:75|芒樂奇異果:75|火龍果芒樂:75|火龍果蘋果:75|綜合水果:75|奇異果蘋果:75|奇異果鳳梨:75|火龍奇異果:80|葡萄鳳梨:80|火龍百香果:80|芒果:80|鳳梨芒果:85|草莓:85|#牛奶類~牛奶|綠豆沙:60|鳳梨:65|木瓜:65|西瓜:65|芒樂:65|香蕉:65|布丁:65|芋頭:65|薏仁:65|哈密瓜:65|木瓜布丁:70|香蕉布丁:70|香蕉薏仁:70|山藥薏仁:70|薏仁布丁:70|火龍:75|蘋果:75|香蕉蘋果:75|蘋果薏仁:75|葡萄:80|紅蘿蔔:80|綜合:80|蘋果布丁:80|芒果:85|酪梨布丁:90|草莓:90|蘋果草莓:95|#生機能果汁系列~汁|紅蘿蔔鳳梨:80|紅蘿蔔蘋果:80|紅蘿蔔蕃茄:80|葡萄紅蘿蔔:85|紅蘿蔔:85|紅蘿蔔檸檬:85|鳳梨苦瓜:85|鳳梨蘋果芹菜:85|鳳梨果紅蘿蔔:85|紅蘿蔔苦瓜:85|紅蘿蔔芹菜:85|紅蘿蔔百香果:90|蘋果鳳梨苦瓜:90|紅蘿蔔奇異果:90|精力果:95|苦瓜原:100|#優酪乳系列~優酪乳|木瓜:70|芒樂:70|鳳梨:70|香蕉:70|哈密瓜:70|西瓜:70|蘋果:70|奇異果:80|火龍:80|紅蘿蔔:85|葡萄:85|綜合:85|芒果:90|酪梨:90|草莓:95|#冰沙系列~冰沙|西瓜:60|鳳梨:60|綠豆牛奶:60|檸檬:60|哈密瓜:60|香蕉牛奶:65|百香果:70|奇異果:70|火龍果:70|蘋果:70|綜合:75|芒果:80|草莓:85|草莓牛奶:90|#多多系列 500cc（大杯加10）~多多|鳳梨:65|香蕉:65|哈密瓜:65|西瓜:65|芒樂:65|蕃茄:65|蘋果:70|葡萄:75|百香果:75|檸檬:75|綜合:75|芒果:80|奇異果:80|草莓:85',
+'可不可熟成茶行':'#早乾好茶 M/L|*熟成紅茶:35/40|麗春紅茶:35/40|春芽綠茶:35/40|胭脂紅茶:45/50|#熟成鮮奶類 M/L|鮮花冷露:35/40|熟成冷露:40/45|春芽冷露:40/45|胭脂冷露:45/50|檸檬冷露:50/60|#早乾手作 M/L|太妃熟成:50/55|金蜜熟成:53/63|胭脂多多:50/60|#熟成氣泡 M/L|金蜜鮮奶:53/63|#手乾奶多 M/L|熟成奶茶:45/55|春芽奶茶:45/55|胭脂奶茶:50/60|白玉奶茶:50/60|#熟成冰淇淋 M/L|熟成歐蕾:55/65|冷露歐蕾:55/65|金蜜歐蕾:60/70|胭脂歐蕾:59/69|白玉歐蕾:60/70|熟成檸果歐蕾:60/70|#手感冰淇淋|雪藏紅茶:60|雪藏奶茶:60|#加料|白玉／未玉:10|蛋玉／各種粿／楊果養養梭:15',
+'萬波島嶼紅茶':'#純茶類 M/L|*島嶼紅茶:30/35|宜蘭紅茶:30/35|龍雅烏龍:30/35|金寶香茗:35/40|鐵觀茶:30/35|纖櫸茶:30/35|#萃果類 M/L|島嶼檸檬茶王:50/60|白柚烏龍:65/75|梨仔紅:55/65|增里甘蔗青:55/65|大青梅果綠:50/60|#纖調奶茶 M/L|萬波奶茶:45/55|鐵觀百奶茶:45/55|波螺奶茶:55/65|宜嶼奶茶:45/55|#鮮奶茶 M/L|蒲蘭那里:60/70|鐵觀芽那龍:60/70|麗鐵奶茶:60/70|#無咖啡因 M/L|水良冬瓜茶:30/40|冬瓜檸檬:45/55|麥仔冬瓜鰈:40/50|麥仔奶茶:45/50|麥仔那棵:55/60|超級仙草甘:40/50|#季節限定 M/L|楊枝玉凍青:70/85|芒果冰沙:80/90|#加料|西米露:5|愛玉／波霸／小珍珠／嫩仙草／杏仁凍／奇亞籽／小芋圓:10|紅豆／粉粿／珍波粉:15',
+'森發製茶廠':'#精選茶飲|四季春:40|烏龍茶:40|凍頂烏龍茶:45|杉林溪高山茶:50|阿里山高山茶:65|梨山高山茶:75|大禹嶺高山茶:85|台茶20種:50|低咖茶:50|牛乳玄米茶:60|#紅茶系列 S/L|古早味紅茶:30/40|紅茶珍珠:35/45|紅茶檸檬:40/60|紅茶鮮奶茶:45/55|紅茶鮮奶珍珠:50/60|紅茶鮮奶仙草凍:70/80|#綠茶系列 S/L|古早味糖茶:30/40|綠茶珍珠:35/45|綠茶檸檬:40/50|綠茶鮮奶茶:45/55|綠茶鮮奶珍珠:50/60|#黑糖系列 S/L|古早味黑糖:30/40|黑糖紅茶:30/40|黑糖珍珠:35/45|黑糖鮮奶茶:45/55|黑糖鮮奶珍珠:50/60|#冬瓜茶系列 S/L|古早味冬瓜:30/40|冬瓜紅茶:30/40|冬瓜珍珠:35/45|冬瓜仙草凍:35/45|冬瓜檸檬:40/50|冬瓜鮮奶茶:45/60|冬瓜鮮奶珍珠:50/60|#鮮奶系列 S/L|鮮奶珍珠:70/80|鮮奶仙草凍:70/80',
+'大台北紅茶':'#茶類 M/L|*大台北紅茶:20/25|綠茶:20/25|烏龍茶:20/25|快樂茶:20/25|檸檬紅茶:45/60|檸檬綠茶:45/60|檸檬汁:45/60|太后奶茶:45/60|#台南義豐冬瓜 M/L|冬瓜茶:35/45|冬瓜檸檬:55/65|冬瓜鮮奶:55/65|#關西仙草 M/L|仙草茶:40/55|仙草凍＋茶:40/55|仙草凍鮮奶:55/70|#黑糖粉圓類 M/L|黑糖粉圓紅茶:30/35|黑糖粉圓綠茶:30/35|黑糖粉圓烏龍茶:30/35|黑糖粉圓快樂茶:30/35|黑糖粉圓冬瓜茶:45/55|黑糖粉圓鮮奶茶:55/70|黑糖粉圓鮮奶綠茶:55/70|黑糖粉圓鮮奶烏龍:55/70|#固定甜度冰塊|黑糖粉圓冰:40|黑糖粉圓鮮奶:45/60|黑糖粉圓檸檬冰:50|#加料|黑糖粉圓／關西仙草茶:10',
+'50嵐':'#找好茶 M/L|*四季春:35/45|紅茶:35/45|綠茶:35/45|鮮柚綠:45|百香綠:45|葡萄柚蜜柚綠:45|阿華田蜜水綠:45|#找奶茶 M/L|奶茶:35/45|珍珠奶茶:35/45|波霸奶茶:35/50|椰果奶茶:30/60|#找口感 M/L|燕麥奶茶:35/60|椰果奶茶:35/60|布丁奶茶:45/60|#找新鮮 M/L|鮮柚綠:35/60|百香綠:45/60|葡萄柚綠:45/60|#紅茶拿鐵系列 L|紅茶拿鐵:35|綠茶拿鐵:35|阿華田拿鐵:35',
+'得正':'#原茶系列 M/L|紅茶:30/35|綠茶:30/35|*春烏龍:30/35|輕烏龍:30/35|焙烏龍:30/35|緋烏龍:35/40|#雙重水果 M/L|檸檬春烏龍:60/70|香橙春烏龍:60/70|甘蔗春烏龍:65/75|青梅春烏龍:60/70|優酪春烏龍:60/70|雙柚金烏龍:60/70|#經典奶茶 M/L|奶茶:45/55|焙烏龍奶茶:45/55|珍珠奶茶:50/60|黃金珍珠奶綠:50/60|烘吉奶茶:55/65|#鮮奶系列 M/L|紅茶鮮奶:55/65|輕烏龍鮮奶:55/65|焙烏龍鮮奶:55/65|緋烏龍鮮奶:60/70|烘吉鮮奶:80|#芝士奶蓋 M/L|芝士奶蓋春烏龍:55/65|芝士奶蓋焙烏龍:55/65|芝士奶蓋緋烏龍:60/70|芝士奶蓋烘吉茶:65/75|芝士奶蓋阿華田:65/75|#客製佐料|珍珠／黃金珍珠／焙烏龍茶凍:10',
+'大茗本位製茶堂':'#嚴選茗品 L|玉玉烏龍:40|桂花烏龍:40|炭龍青青:40|#經典純粹 L|茉莉青茶:40|紅玉紅茶:40|冬瓜石飲:40|熟蕎麥茶:40|冷凍果方龍人:55|冷凍黑半欽茶:55|#牧場直送|紅茶拿鐵:70|茉莉拿鐵:70|烏龍拿鐵:70|仙草鮮奶:75|珍珠粉酵牛乳:75|#雲朵奶蓋 L|沖油奶蓋紅茶:69|沖油奶蓋綠茶:69|沖油奶蓋烏龍:69|沖油奶蓋冬冬蛋瓜:69|沖油奶蓋冬油芋芽:69|#香醇濃厚 L|玉玉烏龍奶／桂花烏龍奶:60|傳統經典奶茶／茉莉女神奶茶:55|熟成蕎茶:60|泡珠奶茶:60|熟成蕎麥奶茶:69|咖啡蕎麥奶茶:69|#職人手作|蘋萃玉青:69|老奶奶蒼芽:69|甜蔗玉青:65|冬瓜玉青:45|冬多瓜忱:55|洛烏龍茶:60|檸檬桂青:65|香橙翠青:70|#限定商品|草莓優格飲:95|#加料|珍珠／仙草凍:10|蕎麥凍／咖啡凍:15|沖油奶蓋:30|草莓奶蓋:35'
+};
+D.forEach(d=>{
+ if(PH[d.name])d.phone=PH[d.name];
+ const m=MN[d.name];if(!m)return;
+ let suf='';d.menu=[];
+ m.split('|').forEach(t=>{
+  if(t[0]==='#'){const[a,b]=t.slice(1).split('~');suf=b||'';d.menu.push({h:a})}
+  else{const rec=t[0]==='*';const[n,p]=t.replace('*','').split(':');d.menu.push({n:n+suf,p,rec})}});
+ const nums=d.menu.flatMap(x=>x.p?x.p.split('/').map(Number):[]).filter(n=>n>=20);
+ d.minPrice=Math.min(...nums);d.priceRange=`$${d.minPrice}–$${Math.max(...nums)}`;
+});
+const $=s=>document.querySelector(s);
+const svg=(n,c='')=>`<svg class="ic ${c}"><use href="#i-${n}"/></svg>`;
+const lsGet=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let favs=new Set(lsGet('bc_fav',[]));
+const S={area:'all',style:'all',sort:'def',q:''};
+const saveFav=()=>lsSet('bc_fav',[...favs]);
+function renderChips(){
+ const A=[['all','全部店家'],['fav',`我的收藏（${favs.size}）`],['0',LOC[0]],['1',LOC[1]],['2',LOC[2]],['3',LOC[3]]];
+ $('#areas').innerHTML=A.map(([k,l])=>`<button class="chip ${k==='fav'?'fav ':''}${S.area===k?'on':''}" data-a="${k}">${l}</button>`).join('');
+ const T=[['all','不限風格'],['t',ST.t],['m',ST.m],['f',ST.f],['c',ST.c]];
+ $('#styles').innerHTML=T.map(([k,l])=>`<button class="chip ${S.style===k?'on':''}" data-s="${k}">${l}</button>`).join('');
+ $('#bAll').classList.toggle('on',S.area!=='fav');$('#bFav').classList.toggle('on',S.area==='fav');
+ $('#bFav').textContent=`我的收藏 ${favs.size}`;
+}
+function filtered(){
+ const q=S.q.trim().toLowerCase();
+ let L=D.filter(d=>{
+  if(S.area==='fav'&&!favs.has(d.id))return false;
+  if(/^\d$/.test(S.area)&&d.loc!==+S.area)return false;
+  if(S.style!=='all'&&!d.styles.includes(S.style))return false;
+  if(q){const h=(d.name+d.desc+LOC[d.loc]+d.styles.map(s=>ST[s]).join('')+d.menu.map(m=>m.n).join('')).toLowerCase();if(!h.includes(q))return false}
+  return true});
+ const f={def:null,loc:(a,b)=>a.loc-b.loc||a.id-b.id,pa:(a,b)=>a.minPrice-b.minPrice||b.rating-a.rating,pd:(a,b)=>b.minPrice-a.minPrice||b.rating-a.rating,rd:(a,b)=>b.rating-a.rating||a.minPrice-b.minPrice}[S.sort];
+ if(f)L.sort(f);return L}
+function render(){
+ renderChips();const L=filtered();
+ $('#cnt').textContent=`共 ${L.length} 間店家`;
+ $('#list').innerHTML=L.length?L.map(d=>`<article class="card" data-id="${d.id}">
+  <div class="top"><div><span class="loc">${LOC[d.loc]}</span><span class="rate">${svg('star','f')}${d.rating.toFixed(1)}</span></div>
+  <button class="heart ${favs.has(d.id)?'on':''}" data-h="${d.id}" aria-label="收藏">${svg('heart',favs.has(d.id)?'f':'')}</button></div>
+  <h2>${d.brand}</h2><div class="tags">${d.styles.map(s=>`<span class="tag">${ST[s]}</span>`).join('')}</div>
+  <p class="desc">${d.desc}</p><div class="pr"><span>${d.priceRange}</span><span>看菜單${svg('go')}</span></div></article>`).join(''):`<div class="empty" style="grid-column:1/-1">${S.area==='fav'?'還沒有收藏，點愛心加入吧':'找不到符合的店家'}</div>`;
+}
+function openShop(id){
+ const d=D.find(x=>x.id===id);const note=lsGet('bc_note_'+id,'');
+ const tel=d.phone?`href="tel:${d.phone}"`:'';
+ $('#sheet').innerHTML=`<div class="grab"><button class="x" id="cl" aria-label="關閉">${svg('x')}</button></div>
+ <div class="sh"><span class="loc">${LOC[d.loc]}</span><span class="rate">${svg('star','f')}${d.rating.toFixed(1)}</span><h2>${d.brand}</h2><a class="br" href="${d.mapUrl}" target="_blank" rel="noopener">${svg('pin')}${d.name}${d.name===d.brand?'（開啟門市地圖）':''}</a>
+ <div class="tags">${d.styles.map(s=>`<span class="tag">${ST[s]}</span>`).join('')}<span class="tag" style="background:var(--o)">${d.priceRange}</span></div></div>
+ <div class="acts">
+ <a class="main" href="${d.mapUrl}" target="_blank" rel="noopener">${svg('pin')}Google 地圖</a>
+ <a class="${d.phone?'':'off'}" ${tel}>${svg('phone')}${d.phone?'撥打電話':'電話待補'}</a>
+ <a href="${d.instagram}" target="_blank" rel="noopener">${svg('ig')}Instagram</a>
+ <a href="${d.threads}" target="_blank" rel="noopener">${svg('th')}Threads</a>
+ <a href="${d.website}" target="_blank" rel="noopener">${svg('web')}店家網頁</a></div>
+ <p class="desc">${d.desc}</p>
+ <div class="mt">菜　單</div>
+ <ul class="menu">${d.menu.map(m=>m.h?`<li style="display:block;column-span:all;border-bottom:2px solid var(--b);font-weight:900;color:var(--o);padding-top:16px">${m.h}</li>`:`<li><b>${m.n}${m.rec?'<em>推薦</em>':''}</b><span>$${m.p}</span></li>`).join('')}</ul>
+ <div class="mt">點餐小筆記</div>
+ <textarea class="note" id="nt" placeholder="例如：微糖去冰加珍珠">${note}</textarea>
+ <p class="hint">筆記只存在這支瀏覽器，菜單價格為參考，以現場為準。</p>`;
+ $('#ov').classList.add('open');document.body.classList.add('lock');$('#sheet').scrollTop=0;
+ $('#cl').onclick=close;
+ $('#nt').oninput=e=>lsSet('bc_note_'+id,e.target.value);
+}
+function close(){$('#ov').classList.remove('open');document.body.classList.remove('lock')}
+$('#ov').onclick=e=>{if(e.target.id==='ov')close()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+$('#list').onclick=e=>{
+ const h=e.target.closest('[data-h]');
+ if(h){const id=+h.dataset.h;favs.has(id)?favs.delete(id):favs.add(id);saveFav();render();return}
+ const c=e.target.closest('.card');if(c)openShop(+c.dataset.id)};
+$('#areas').onclick=e=>{const b=e.target.closest('[data-a]');if(b){S.area=b.dataset.a;render()}};
+$('#styles').onclick=e=>{const b=e.target.closest('[data-s]');if(b){S.style=b.dataset.s;render()}};
+$('#q').oninput=e=>{S.q=e.target.value;render()};
+$('#sort').onchange=e=>{S.sort=e.target.value;render()};
+$('#bAll').onclick=()=>{S.area='all';render()};
+$('#bFav').onclick=()=>{S.area='fav';render()};
+$('#rand').onclick=()=>{const L=filtered();const p=L.length?L:D;openShop(p[Math.floor(Math.random()*p.length)].id)};
+let ly=0;
+addEventListener('scroll',()=>{const y=scrollY,h=$('#hd');
+ if(y>ly+6&&y>90)h.classList.add('compact');else if(y<ly-6||y<40)h.classList.remove('compact');ly=y},{passive:true});
+D.forEach(d=>{const t=d.name.split(' ');d.brand=t.length>1?t.slice(0,-1).join(' '):d.name});
+const mv=$('#mapv'),mg=$('#mg'),T={x:0,y:0,k:1},pins=[],NS='http://www.w3.org/2000/svg';
+const CC=[[290,188],[165,228],[200,154],[235,62]],ct=[0,0,0,0];
+D.forEach(d=>{const i=ct[d.loc]++,a=i*2.4,r=7*Math.sqrt(i+.6);d._x=CC[d.loc][0]+r*Math.cos(a);d._y=CC[d.loc][1]+r*Math.sin(a);
+ const p=document.createElementNS(NS,'g');p.dataset.pin=d.id;p.style.cursor='pointer';
+ p.innerHTML='<circle r="13" style="fill:var(--b);fill-opacity:0"/><circle class="pc" r="5.5" style="stroke:var(--p);stroke-width:1.5"/>';
+ mg.appendChild(p);pins.push([p,d])});
+function ap(){T.k=Math.min(8,Math.max(1,T.k));T.x=Math.min(0,Math.max(400-400*T.k,T.x));T.y=Math.min(0,Math.max(300-300*T.k,T.y));
+ mg.setAttribute('transform',`translate(${T.x} ${T.y}) scale(${T.k})`);
+ pins.forEach(([p,d])=>p.setAttribute('transform',`translate(${d._x} ${d._y}) scale(${1/T.k})`))}
+function pinC(){const ids=new Set(filtered().map(x=>x.id));pins.forEach(([p,d])=>{p.querySelector('.pc').style.fill=favs.has(d.id)?'var(--o)':'var(--b)';p.style.opacity=ids.has(d.id)?1:.2})}
+function zoom(f,cx,cy){const nk=Math.min(8,Math.max(1,T.k*f)),r=nk/T.k;T.x=cx-(cx-T.x)*r;T.y=cy-(cy-T.y)*r;T.k=nk;ap()}
+const pt=e=>{const R=mv.getBoundingClientRect(),s=400/R.width;return [(e.clientX-R.left)*s,(e.clientY-R.top)*s]};
+const P=new Map();let moved=0,pd=0;
+mv.addEventListener('pointerdown',e=>{if(e.target.closest('.mc'))return;P.set(e.pointerId,pt(e));moved=0;if(P.size===2){const [a,b]=[...P.values()];pd=Math.hypot(a[0]-b[0],a[1]-b[1])}});
+addEventListener('pointermove',e=>{if(!P.has(e.pointerId))return;const o=P.get(e.pointerId),n=pt(e);
+ if(P.size===1){T.x+=n[0]-o[0];T.y+=n[1]-o[1];moved+=Math.abs(n[0]-o[0])+Math.abs(n[1]-o[1]);P.set(e.pointerId,n);ap()}
+ else if(P.size===2){const ids=[...P.keys()];P.set(e.pointerId,n);const [a,b]=ids.map(i=>P.get(i)),d=Math.hypot(a[0]-b[0],a[1]-b[1]);moved+=9;if(pd)zoom(d/pd,(a[0]+b[0])/2,(a[1]+b[1])/2);pd=d}});
+const up=e=>{if(!P.has(e.pointerId))return;P.delete(e.pointerId);pd=0;
+ if(moved<6&&e.type==='pointerup'&&P.size===0){const el=document.elementFromPoint(e.clientX,e.clientY),pin=el&&el.closest&&el.closest('[data-pin]');if(pin)openShop(+pin.dataset.pin)}};
+addEventListener('pointerup',up);addEventListener('pointercancel',up);
+mv.addEventListener('wheel',e=>{e.preventDefault();const [x,y]=pt(e);zoom(e.deltaY<0?1.2:1/1.2,x,y)},{passive:false});
+$('#mzi').onclick=()=>zoom(1.5,200,150);$('#mzo').onclick=()=>zoom(1/1.5,200,150);
+$('#mzr').onclick=()=>{Object.assign(T,{x:0,y:0,k:1});ap()};
+const _r=render;render=function(){_r();pinC()};
+ap();
+render();
+</script>
+</body>
+</html>
