@@ -15,6 +15,10 @@
   <meta name="twitter:title" content="站前茶事 STATION BREWS" />
   <meta name="twitter:image" content="./STATION%20BREWS.png" />
 
+  <!-- 網頁分頁圖示 Favicon（大頭版 Landy0.png） -->
+  <link rel="icon" type="image/png" href="./Landy0.png" />
+  <link rel="apple-touch-icon" href="./Landy0.png" />
+
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
 
@@ -89,6 +93,13 @@
       -webkit-backdrop-filter: blur(12px) saturate(150%);
       border: 1.5px solid rgba(35, 100, 170, 0.35);
       box-shadow: 0 6px 18px rgba(15, 23, 42, 0.14);
+    }
+    .landy-blend {
+      mix-blend-mode: multiply;
+      max-width: 100%;
+      height: auto;
+      user-select: none;
+      -webkit-user-drag: none;
     }
     .sticky-header-glass {
       background: rgba(235, 229, 216, 0.88);
@@ -750,14 +761,26 @@
 
       return (
         <section className="max-w-[780px] mx-auto mb-6">
-          <div className="flex flex-wrap justify-between items-baseline gap-2 mb-2">
-            <div className="flex items-center gap-2">
-              <h2 className="text-lg font-black tracking-wide m-0">導航地圖</h2>
-              <span className="text-xs font-bold px-2 py-0.5 rounded-full border border-[#2364AA]">
-                符合 {filteredShops.length} / {SHOPS.length} 間
-              </span>
+          {/* 導航地圖上方精簡角色導覽引導列 */}
+          <div className="flex items-center justify-between gap-2.5 mb-2.5 px-3 py-2 border-2 border-[#2364AA] rounded-2xl bg-[#EBE5D8] brutal-shadow-sm">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <img
+                src="./landy.png"
+                alt="拿著手搖飲帶路的 Landy 全身插畫"
+                className="landy-blend w-11 sm:w-12 flex-none object-contain"
+              />
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <h2 className="text-base sm:text-lg font-black tracking-wide m-0">導航地圖</h2>
+                  <span className="text-[11px] font-bold px-2 py-0.5 rounded-full border border-[#2364AA]">
+                    符合 {filteredShops.length} / {SHOPS.length} 間
+                  </span>
+                </div>
+                <p className="text-[11px] sm:text-xs opacity-85 m-0 mt-0.5 leading-snug">
+                  跟著 Landy 走！雙指縮放・拖曳・點擊圓點或下方列表看菜單
+                </p>
+              </div>
             </div>
-            <span className="text-xs opacity-85">雙指縮放・拖曳・點擊數字圓點或對照列表開啟菜單</span>
           </div>
 
           <div
@@ -993,7 +1016,7 @@
     }
 
     /* 店家詳情與菜單彈窗 (Modal / Bottom Sheet) */
-    function ShopModal({ shop, isFav, onToggleFav, note, onChangeNote, onClose }) {
+    function ShopModal({ shop, isFav, onToggleFav, note, onChangeNote, onClose, isRandomPick = false, onRePick }) {
       useEffect(() => {
         if (!shop) return;
         document.body.classList.add('modal-open');
@@ -1056,6 +1079,37 @@
                     </button>
                   </div>
                 </div>
+
+                {/* 「今天喝什麼？」隨機推薦 Landy 互動陪伴橫幅 */}
+                {isRandomPick && (
+                  <div className="mt-1 mb-3 p-2.5 sm:p-3 border-2 border-[#E86F2C] rounded-2xl bg-[#EBE5D8] brutal-shadow-sm flex items-center justify-between gap-2.5">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <img
+                        src="./landy.png"
+                        alt="拿著飲料一起推薦今日飲品的 Landy"
+                        className="landy-blend w-12 sm:w-14 flex-none object-contain"
+                      />
+                      <div className="min-w-0">
+                        <span className="inline-block text-[11px] font-black bg-[#E86F2C] text-[#EBE5D8] rounded-full px-2 py-0.5 mb-0.5">
+                          今日隨機推薦
+                        </span>
+                        <p className="text-xs sm:text-sm font-black m-0 leading-snug text-[#2364AA]">
+                          Landy 幫你挑好這間了！一起看看要點哪一杯吧
+                        </p>
+                      </div>
+                    </div>
+                    {onRePick && (
+                      <button
+                        type="button"
+                        onClick={onRePick}
+                        className="flex-none min-h-[36px] px-3 rounded-full border-2 border-[#2364AA] bg-[#EBE5D8] text-[#2364AA] text-xs font-black inline-flex items-center gap-1 active:bg-[#2364AA] active:text-[#EBE5D8]"
+                      >
+                        <Icon name="dice" className="w-3.5 h-3.5" />
+                        再抽一間
+                      </button>
+                    )}
+                  </div>
+                )}
 
                 {/* 店名與基本標籤 */}
                 <div className="mt-1">
@@ -1228,7 +1282,13 @@
       });
 
       const [selectedShopId, setSelectedShopId] = useState(null);
+      const [isRandomPickModal, setIsRandomPickModal] = useState(false);
       const [showScrollTop, setShowScrollTop] = useState(false);
+
+      const openShopModal = (id) => {
+        setIsRandomPickModal(false);
+        setSelectedShopId(id);
+      };
 
       // 監聽捲動距離控制「回到頂部」圓形按鈕
       useEffect(() => {
@@ -1318,8 +1378,12 @@
           : filteredShops.length > 0
           ? filteredShops
           : SHOPS;
-        const pick = pool[Math.floor(Math.random() * pool.length)];
-        if (pick) setSelectedShopId(pick.id);
+        const candidates = pool.length > 1 ? pool.filter(s => s.id !== selectedShopId) : pool;
+        const pick = candidates[Math.floor(Math.random() * candidates.length)];
+        if (pick) {
+          setIsRandomPickModal(true);
+          setSelectedShopId(pick.id);
+        }
       };
 
       const navItems = [
@@ -1334,24 +1398,31 @@
           style={{ paddingBottom: 'calc(108px + env(safe-area-inset-bottom, 0px))' }}
         >
           {/* 1. 置頂懸浮頁首 (Sticky Header) */}
-          <header className="sticky top-0 z-40 sticky-header-glass border-b-2 border-[#2364AA] px-4 py-2.5">
-            <div className="max-w-[1120px] mx-auto flex items-center justify-between gap-2 flex-wrap">
-              <div className="flex items-center gap-2.5 flex-wrap">
-                <h1 className="m-0 text-lg sm:text-xl font-black tracking-wider text-[#2364AA]">
-                  站前茶事 STATION BREWS
-                </h1>
-                <span className="text-[11px] font-black tracking-widest text-[#E86F2C] border border-[#E86F2C] rounded-full px-2.5 py-0.5">
-                  北車手搖飲指南
-                </span>
+          <header className="sticky top-0 z-40 sticky-header-glass border-b-2 border-[#2364AA] px-3.5 sm:px-4 py-2">
+            <div className="max-w-[1120px] mx-auto flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <img
+                  src="./Landy0.png"
+                  alt="Landy 角色大頭徽章"
+                  className="landy-blend w-8 h-8 sm:w-9 sm:h-9 flex-none object-contain"
+                />
+                <div className="min-w-0 flex items-baseline gap-2 flex-wrap">
+                  <h1 className="m-0 text-base sm:text-xl font-black tracking-wider text-[#2364AA] leading-tight">
+                    站前茶事 STATION BREWS
+                  </h1>
+                  <span className="text-[11px] font-black tracking-wider text-[#E86F2C]">
+                    北車手搖飲地圖 收藏冊
+                  </span>
+                </div>
               </div>
 
               <button
                 type="button"
                 onClick={handleRandomPick}
-                className="min-h-[36px] px-3.5 rounded-full border-2 border-[#E86F2C] bg-[#E86F2C] text-[#EBE5D8] text-xs font-black inline-flex items-center gap-1.5 brutal-shadow-sm active:translate-x-[1px] active:translate-y-[1px]"
+                className="flex-none min-h-[36px] px-3 sm:px-3.5 rounded-full border-2 border-[#E86F2C] bg-[#E86F2C] text-[#EBE5D8] text-xs font-black inline-flex items-center gap-1.5 brutal-shadow-sm active:translate-x-[1px] active:translate-y-[1px]"
               >
                 <Icon name="dice" className="w-4 h-4" />
-                今天喝什麼？
+                <span>今天喝什麼？</span>
               </button>
             </div>
           </header>
@@ -1468,7 +1539,7 @@
                   <MapSection
                     filteredShops={filteredShops}
                     favs={favIds}
-                    onOpenShop={setSelectedShopId}
+                    onOpenShop={openShopModal}
                     onResetFilters={resetFilters}
                     hasActiveFilters={hasActiveFilters}
                   />
@@ -1507,22 +1578,29 @@
                           shop={shop}
                           isFav={favIds.has(shop.id)}
                           onToggleFav={toggleFav}
-                          onOpenShop={setSelectedShopId}
+                          onOpenShop={openShopModal}
                         />
                       ))}
                     </div>
                   ) : (
-                    <div className="text-center py-12 px-4 border-2 border-dashed border-[#2364AA] rounded-2xl space-y-3">
+                    <div className="text-center py-7 px-4 border-2 border-dashed border-[#2364AA] rounded-2xl space-y-2">
+                      <img
+                        src="./Landy0.png"
+                        alt="探頭張望的 Landy"
+                        className="landy-blend w-14 h-14 mx-auto object-contain"
+                      />
                       <p className="font-black text-base m-0">找不到符合目前篩選條件的店家</p>
-                      <p className="text-xs opacity-80 m-0">試試看清除關鍵字或放寬地區與風格篩選條件</p>
-                      <button
-                        type="button"
-                        onClick={resetFilters}
-                        className="inline-flex items-center gap-1.5 min-h-[42px] px-5 rounded-full border-2 border-[#2364AA] bg-[#2364AA] text-[#EBE5D8] text-sm font-black"
-                      >
-                        <Icon name="reset" className="w-4 h-4" />
-                        重設篩選
-                      </button>
+                      <p className="text-xs opacity-80 m-0">「先慢慢看，不急著懂」——試試放寬地區或關鍵字吧</p>
+                      <div className="pt-1">
+                        <button
+                          type="button"
+                          onClick={resetFilters}
+                          className="inline-flex items-center gap-1.5 min-h-[40px] px-5 rounded-full border-2 border-[#2364AA] bg-[#2364AA] text-[#EBE5D8] text-sm font-black"
+                        >
+                          <Icon name="reset" className="w-4 h-4" />
+                          重設篩選
+                        </button>
+                      </div>
                     </div>
                   )}
                 </motion.div>
@@ -1553,18 +1631,25 @@
                   </div>
 
                   {favIds.size === 0 ? (
-                    <div className="text-center py-12 px-4 border-2 border-dashed border-[#2364AA] rounded-2xl space-y-3">
-                      <p className="font-black text-base m-0">目前還沒有收藏任何店家</p>
+                    <div className="text-center py-7 px-4 border-2 border-dashed border-[#2364AA] rounded-2xl space-y-2">
+                      <img
+                        src="./Landy0.png"
+                        alt="探頭陪伴選茶的 Landy"
+                        className="landy-blend w-14 h-14 mx-auto object-contain"
+                      />
+                      <p className="font-black text-base m-0">先慢慢看，不急著懂</p>
                       <p className="text-xs opacity-80 m-0">
-                        前往「店家」或「地圖」分頁，點擊愛心圖示即可把愛店加入專屬收藏冊！
+                        收藏冊目前還是空的，逛到喜歡的飲料店時點一下愛心，就會收進這裡囉！
                       </p>
-                      <button
-                        type="button"
-                        onClick={() => handleTabChange('shops')}
-                        className="inline-flex items-center gap-1.5 min-h-[42px] px-5 rounded-full border-2 border-[#2364AA] bg-[#2364AA] text-[#EBE5D8] text-sm font-black"
-                      >
-                        前往瀏覽店家
-                      </button>
+                      <div className="pt-1">
+                        <button
+                          type="button"
+                          onClick={() => handleTabChange('shops')}
+                          className="inline-flex items-center gap-1.5 min-h-[40px] px-5 rounded-full border-2 border-[#2364AA] bg-[#2364AA] text-[#EBE5D8] text-sm font-black"
+                        >
+                          前往瀏覽店家
+                        </button>
+                      </div>
                     </div>
                   ) : filteredFavShops.length > 0 ? (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -1574,26 +1659,33 @@
                           shop={shop}
                           isFav={true}
                           onToggleFav={toggleFav}
-                          onOpenShop={setSelectedShopId}
+                          onOpenShop={openShopModal}
                         />
                       ))}
                     </div>
                   ) : (
-                    <div className="text-center py-12 px-4 border-2 border-dashed border-[#2364AA] rounded-2xl space-y-3">
+                    <div className="text-center py-7 px-4 border-2 border-dashed border-[#2364AA] rounded-2xl space-y-2">
+                      <img
+                        src="./Landy0.png"
+                        alt="探頭張望的 Landy"
+                        className="landy-blend w-14 h-14 mx-auto object-contain"
+                      />
                       <p className="font-black text-base m-0">
-                        在目前的篩選條件下，沒有符合的已收藏店家
+                        目前的篩選條件下，沒有符合的收藏店家
                       </p>
                       <p className="text-xs opacity-80 m-0">
-                        您共收藏了 {favIds.size} 間店家，可點擊下方按鈕一鍵清除篩選條件。
+                        「先慢慢看，不急著懂」——你已收藏 {favIds.size} 間愛店，可一鍵重設篩選查看全部。
                       </p>
-                      <button
-                        type="button"
-                        onClick={resetFilters}
-                        className="inline-flex items-center gap-1.5 min-h-[42px] px-5 rounded-full border-2 border-[#E86F2C] bg-[#E86F2C] text-[#EBE5D8] text-sm font-black"
-                      >
-                        <Icon name="reset" className="w-4 h-4" />
-                        重設篩選
-                      </button>
+                      <div className="pt-1">
+                        <button
+                          type="button"
+                          onClick={resetFilters}
+                          className="inline-flex items-center gap-1.5 min-h-[40px] px-5 rounded-full border-2 border-[#E86F2C] bg-[#E86F2C] text-[#EBE5D8] text-sm font-black"
+                        >
+                          <Icon name="reset" className="w-4 h-4" />
+                          重設篩選
+                        </button>
+                      </div>
                     </div>
                   )}
                 </motion.div>
@@ -1691,7 +1783,12 @@
             onToggleFav={toggleFav}
             note={selectedShop ? notes[selectedShop.id] || '' : ''}
             onChangeNote={updateNote}
-            onClose={() => setSelectedShopId(null)}
+            isRandomPick={isRandomPickModal}
+            onRePick={handleRandomPick}
+            onClose={() => {
+              setSelectedShopId(null);
+              setIsRandomPickModal(false);
+            }}
           />
         </div>
       );
